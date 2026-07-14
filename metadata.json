@@ -1,0 +1,8 @@
+{
+  "name": "Remix: School Management ERP",
+  "description": "A modern, visually rich School Management ERP and SaaS platform featuring an interactive 3D hero page, administrative workflows, and custom portals for students, teachers, and admins.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
