@@ -74,7 +74,7 @@ import FacilityManagementModule from './FacilityManagementModule.tsx';
 import CertificatesModule from './CertificatesModule.tsx';
 import ReportsModule from './ReportsModule.tsx';
 import SaaSSchoolsModule from './SaaSSchoolsModule.tsx';
-import { authFetch } from '../lib/auth-service.ts';
+import { authFetch, getJsonResponse } from '../lib/auth-service.ts';
 
 interface AdminDashboardProps {
   user: AppUser;
@@ -148,57 +148,57 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
     try {
       setDbLoading(true);
       
-      const brandingRes = await fetch(`/api/school/settings${queryParam}`);
+      const brandingRes = await authFetch(`/api/school/settings${queryParam}`);
       if (brandingRes.ok) {
-        const data = await brandingRes.json();
+        const data = await getJsonResponse(brandingRes);
         setSchoolSettings(data);
       }
 
-      const studRes = await fetch(`/api/students${queryParam}`);
+      const studRes = await authFetch(`/api/students${queryParam}`);
       if (studRes.ok) {
-        const data = await studRes.json();
+        const data = await getJsonResponse(studRes);
         setStudents(data);
       }
 
-      const teachRes = await fetch(`/api/teachers${queryParam}`);
+      const teachRes = await authFetch(`/api/teachers${queryParam}`);
       if (teachRes.ok) {
-        const data = await teachRes.json();
+        const data = await getJsonResponse(teachRes);
         setTeachers(data);
       }
 
-      const invRes = await fetch(`/api/fees${queryParam}`);
+      const invRes = await authFetch(`/api/fees${queryParam}`);
       if (invRes.ok) {
-        const data = await invRes.json();
+        const data = await getJsonResponse(invRes);
         setInvoices(data);
       }
 
-      const salRes = await fetch(`/api/salary-slips${queryParam}`);
+      const salRes = await authFetch(`/api/salary-slips${queryParam}`);
       if (salRes.ok) {
-        const data = await salRes.json();
+        const data = await getJsonResponse(salRes);
         setSalarySlips(data);
       }
 
-      const attRes = await fetch(`/api/attendance${queryParam}`);
+      const attRes = await authFetch(`/api/attendance${queryParam}`);
       if (attRes.ok) {
-        const data = await attRes.json();
+        const data = await getJsonResponse(attRes);
         setAttendance(data);
       }
 
-      const ttRes = await fetch(`/api/timetable${queryParam}`);
+      const ttRes = await authFetch(`/api/timetable${queryParam}`);
       if (ttRes.ok) {
-        const data = await ttRes.json();
+        const data = await getJsonResponse(ttRes);
         setTimetable(data);
       }
 
-      const exRes = await fetch(`/api/exams${queryParam}`);
+      const exRes = await authFetch(`/api/exams${queryParam}`);
       if (exRes.ok) {
-        const data = await exRes.json();
+        const data = await getJsonResponse(exRes);
         setExamResults(data);
       }
 
-      const annRes = await fetch(`/api/announcements${queryParam}`);
+      const annRes = await authFetch(`/api/announcements${queryParam}`);
       if (annRes.ok) {
-        const data = await annRes.json();
+        const data = await getJsonResponse(annRes);
         setAnnouncements(data);
       }
     } catch (err) {
@@ -212,9 +212,9 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
     if (user.role !== 'super_admin') return;
     try {
       setSaasLoading(true);
-      const res = await fetch('/api/superadmin/stats');
+      const res = await authFetch('/api/superadmin/stats');
       if (res.ok) {
-        const data = await res.json();
+        const data = await getJsonResponse(res);
         setSaasStats(data);
       }
     } catch (err) {
@@ -362,11 +362,11 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
     triggerToast(`Registered Student: ${created.name} successfully!`);
 
     try {
-      await fetch('/api/students', {
+      const res = await authFetch('/api/students', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(created)
       });
+      await getJsonResponse(res);
     } catch (err) {
       console.error('Failed to sync student with backend database:', err);
     }
@@ -378,7 +378,8 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
       triggerToast('Student record dismissed.');
 
       try {
-        await fetch(`/api/students/${id}`, { method: 'DELETE' });
+        const res = await authFetch(`/api/students/${id}`, { method: 'DELETE' });
+        await getJsonResponse(res);
       } catch (err) {
         console.error('Failed to delete student from backend:', err);
       }
@@ -395,11 +396,11 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
     triggerToast(`Updated profile for ${backup.name}.`);
 
     try {
-      await fetch(`/api/students/${backup.id}`, {
+      const res = await authFetch(`/api/students/${backup.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(backup)
       });
+      await getJsonResponse(res);
     } catch (err) {
       console.error('Failed to update student profile on server:', err);
     }
@@ -1071,13 +1072,12 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
                     onSubmit={async (e) => {
                       e.preventDefault();
                       try {
-                        const res = await fetch('/api/school/settings', {
+                        const res = await authFetch('/api/school/settings', {
                           method: 'PUT',
-                          headers: { 'Content-Type': 'application/json' },
                           body: JSON.stringify(schoolSettings),
                         });
                         if (res.ok) {
-                          const updated = await res.json();
+                          const updated = await getJsonResponse(res);
                           setSchoolSettings(updated.school);
                           triggerToast('School branding and profile updated successfully!');
                         } else {

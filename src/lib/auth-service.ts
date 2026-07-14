@@ -12,6 +12,28 @@ export function clearAuthToken(): void {
   localStorage.removeItem('sgm_token');
 }
 
+export function getApiUrl(url: string): string {
+  if (url.startsWith('http://') || url.startsWith('https://')) {
+    return url;
+  }
+  const baseUrl = (import.meta as any).env?.VITE_API_URL || '';
+  const cleanBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+  const cleanPath = url.startsWith('/') ? url : `/${url}`;
+  return `${cleanBase}${cleanPath}`;
+}
+
+export async function getJsonResponse(res: Response): Promise<any> {
+  const contentType = res.headers.get('content-type');
+  if (!contentType || !contentType.includes('application/json')) {
+    const text = await res.text();
+    if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
+      throw new Error(`Server returned HTML instead of JSON. This often happens when the API URL is incorrect, or the backend is offline, and Netlify falls back to index.html. (HTTP Status: ${res.status})`);
+    }
+    throw new Error(`Expected JSON response, but received non-JSON response of type "${contentType || 'unknown'}". (HTTP Status: ${res.status}). Content: ${text.slice(0, 150)}...`);
+  }
+  return res.json();
+}
+
 export async function authFetch(url: string, options: RequestInit = {}): Promise<Response> {
   const token = getAuthToken();
   const headers = new Headers(options.headers || {});
@@ -24,7 +46,8 @@ export async function authFetch(url: string, options: RequestInit = {}): Promise
     headers.set('Authorization', `Bearer ${token}`);
   }
   
-  const res = await fetch(url, {
+  const targetUrl = getApiUrl(url);
+  const res = await fetch(targetUrl, {
     ...options,
     headers,
   });
@@ -48,7 +71,7 @@ export async function verifySession(): Promise<AppUser | null> {
       method: 'GET'
     });
     if (!res.ok) return null;
-    const data = await res.json();
+    const data = await getJsonResponse(res);
     if (data.user) {
       return {
         id: data.user.id.toString(),

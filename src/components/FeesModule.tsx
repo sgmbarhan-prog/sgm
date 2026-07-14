@@ -44,6 +44,7 @@ import {
   FeeEditHistory 
 } from '../types';
 import PrintableFeeSlipModal from './PrintableFeeSlipModal';
+import { authFetch, getJsonResponse } from '../lib/auth-service.ts';
 
 interface FeesModuleProps {
   user: AppUser;
@@ -107,37 +108,37 @@ export default function FeesModule({ user, students, triggerToast }: FeesModuleP
     setLoading(true);
     try {
       // 1. Fetch Categories
-      const catRes = await fetch('/api/fees/categories');
+      const catRes = await authFetch('/api/fees/categories');
       if (catRes.ok) {
-        const data = await catRes.json();
+        const data = await getJsonResponse(catRes);
         setCategories(data);
       }
 
       // 2. Fetch Structures
-      const structRes = await fetch('/api/fees/structures');
+      const structRes = await authFetch('/api/fees/structures');
       if (structRes.ok) {
-        const data = await structRes.json();
+        const data = await getJsonResponse(structRes);
         setStructures(data);
       }
 
       // 3. Fetch Assignments
-      const assignRes = await fetch('/api/fees/assignments');
+      const assignRes = await authFetch('/api/fees/assignments');
       if (assignRes.ok) {
-        const data = await assignRes.json();
+        const data = await getJsonResponse(assignRes);
         setAssignments(data);
       }
 
       // 4. Fetch History
-      const histRes = await fetch('/api/fees/history');
+      const histRes = await authFetch('/api/fees/history');
       if (histRes.ok) {
-        const data = await histRes.json();
+        const data = await getJsonResponse(histRes);
         setHistory(data);
       }
 
       // 5. Fetch Invoices from baseline system
-      const invRes = await fetch('/api/invoices');
+      const invRes = await authFetch('/api/invoices');
       if (invRes.ok) {
-        const data = await invRes.json();
+        const data = await getJsonResponse(invRes);
         setInvoices(data);
       }
     } catch (err) {
@@ -161,9 +162,8 @@ export default function FeesModule({ user, students, triggerToast }: FeesModuleP
       const url = isEdit ? `/api/fees/categories/${categoryForm.id}` : '/api/fees/categories';
       const method = isEdit ? 'PUT' : 'POST';
 
-      const res = await fetch(url, {
+      const res = await authFetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: categoryForm.name, description: categoryForm.description })
       });
 
@@ -173,7 +173,7 @@ export default function FeesModule({ user, students, triggerToast }: FeesModuleP
         setCategoryForm({ id: '', name: '', description: '' });
         loadModuleData();
       } else {
-        const errData = await res.json();
+        const errData = await getJsonResponse(res);
         triggerToast(errData.error || 'Failed to save category');
       }
     } catch (err) {
@@ -184,12 +184,12 @@ export default function FeesModule({ user, students, triggerToast }: FeesModuleP
   const handleDeleteCategory = async (id: string) => {
     if (!window.confirm('Are you sure you want to delete this fee category?')) return;
     try {
-      const res = await fetch(`/api/fees/categories/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/fees/categories/${id}`, { method: 'DELETE' });
       if (res.ok) {
         triggerToast('Fee category deleted');
         loadModuleData();
       } else {
-        const errData = await res.json();
+        const errData = await getJsonResponse(res);
         triggerToast(errData.error || 'Failed to delete category');
       }
     } catch (err) {
@@ -210,9 +210,8 @@ export default function FeesModule({ user, students, triggerToast }: FeesModuleP
       const url = isEdit ? `/api/fees/structures/${structureForm.id}` : '/api/fees/structures';
       const method = isEdit ? 'PUT' : 'POST';
 
-      const res = await fetch(url, {
+      const res = await authFetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: structureForm.name,
           academicSession: structureForm.academicSession,
@@ -230,7 +229,7 @@ export default function FeesModule({ user, students, triggerToast }: FeesModuleP
         setUpdateExistingInvoices(false);
         loadModuleData();
       } else {
-        const errData = await res.json();
+        const errData = await getJsonResponse(res);
         triggerToast(errData.error || 'Failed to save structure');
       }
     } catch (err) {
@@ -240,7 +239,7 @@ export default function FeesModule({ user, students, triggerToast }: FeesModuleP
 
   const handleDuplicateStructure = async (id: string) => {
     try {
-      const res = await fetch(`/api/fees/structures/${id}/duplicate`, { method: 'POST' });
+      const res = await authFetch(`/api/fees/structures/${id}/duplicate`, { method: 'POST' });
       if (res.ok) {
         triggerToast('Structure cloned successfully!');
         loadModuleData();
@@ -254,7 +253,7 @@ export default function FeesModule({ user, students, triggerToast }: FeesModuleP
 
   const handleToggleStructureStatus = async (id: string) => {
     try {
-      const res = await fetch(`/api/fees/structures/${id}/toggle`, { method: 'PATCH' });
+      const res = await authFetch(`/api/fees/structures/${id}/toggle`, { method: 'PATCH' });
       if (res.ok) {
         triggerToast('Status toggled');
         loadModuleData();
@@ -267,7 +266,7 @@ export default function FeesModule({ user, students, triggerToast }: FeesModuleP
   const handleDeleteStructure = async (id: string) => {
     if (!window.confirm('Deleting this structure will also delete its items and past assignments. Continue?')) return;
     try {
-      const res = await fetch(`/api/fees/structures/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/fees/structures/${id}`, { method: 'DELETE' });
       if (res.ok) {
         triggerToast('Fee structure deleted completely');
         loadModuleData();
@@ -288,14 +287,13 @@ export default function FeesModule({ user, students, triggerToast }: FeesModuleP
     }
 
     try {
-      const res = await fetch('/api/fees/assignments', {
+      const res = await authFetch('/api/fees/assignments', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(assignmentForm)
       });
 
       if (res.ok) {
-        const data = await res.json();
+        const data = await getJsonResponse(res);
         triggerToast(data.message || 'Assigned and invoices generated!');
         setShowAssignmentModal(false);
         setAssignmentForm({
@@ -308,7 +306,7 @@ export default function FeesModule({ user, students, triggerToast }: FeesModuleP
         });
         loadModuleData();
       } else {
-        const errData = await res.json();
+        const errData = await getJsonResponse(res);
         triggerToast(errData.error || 'Failed to complete assignment');
       }
     } catch (err) {
@@ -319,7 +317,7 @@ export default function FeesModule({ user, students, triggerToast }: FeesModuleP
   const handleDeleteAssignment = async (id: string) => {
     if (!window.confirm('Remove this assignment log record? (Invoices already issued will remain pending)')) return;
     try {
-      const res = await fetch(`/api/fees/assignments/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/fees/assignments/${id}`, { method: 'DELETE' });
       if (res.ok) {
         triggerToast('Assignment history removed');
         loadModuleData();
@@ -332,9 +330,8 @@ export default function FeesModule({ user, students, triggerToast }: FeesModuleP
   // --- COLLECTION HANDLERS (Settle invoice offline) ---
   const handleMarkPaid = async (id: string) => {
     try {
-      const res = await fetch(`/api/invoices/${id}/pay`, {
+      const res = await authFetch(`/api/invoices/${id}/pay`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ paymentMethod: 'cash' })
       });
       if (res.ok) {
@@ -349,7 +346,7 @@ export default function FeesModule({ user, students, triggerToast }: FeesModuleP
   const handleDeleteInvoice = async (id: string) => {
     if (!window.confirm('Delete this invoice permanently?')) return;
     try {
-      const res = await fetch(`/api/invoices/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/invoices/${id}`, { method: 'DELETE' });
       if (res.ok) {
         triggerToast('Invoice deleted');
         loadModuleData();

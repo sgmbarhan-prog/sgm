@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { AppUser } from '../types.ts';
 import { auth, googleProvider, signInWithPopup } from '../lib/firebase.ts';
-import { setAuthToken } from '../lib/auth-service.ts';
+import { setAuthToken, getApiUrl, getJsonResponse } from '../lib/auth-service.ts';
 
 interface AuthPageProps {
   onLogin: (user: AppUser) => void;
@@ -78,13 +78,14 @@ export default function AuthPage({ onLogin, onBackToHome }: AuthPageProps) {
     setSuccessMsg('');
 
     try {
-      const res = await fetch('/api/auth/login', {
+      const targetUrl = getApiUrl('/api/auth/login');
+      const res = await fetch(targetUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier, password }),
       });
 
-      const data = await res.json();
+      const data = await getJsonResponse(res);
       if (!res.ok) {
         throw new Error(data.error || 'Identity verification failed');
       }
@@ -125,13 +126,14 @@ export default function AuthPage({ onLogin, onBackToHome }: AuthPageProps) {
       const idToken = await result.user.getIdToken();
 
       // Submit Token to backend database-driven SSO endpoint
-      const res = await fetch('/api/auth/google-login', {
+      const targetUrl = getApiUrl('/api/auth/google-login');
+      const res = await fetch(targetUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ idToken, role }),
       });
 
-      const data = await res.json();
+      const data = await getJsonResponse(res);
       if (!res.ok) {
         throw new Error(data.error || 'SSO Handshake failed on ERP server');
       }
@@ -176,7 +178,8 @@ export default function AuthPage({ onLogin, onBackToHome }: AuthPageProps) {
     setSuccessMsg('');
 
     try {
-      const res = await fetch('/api/auth/register', {
+      const targetUrl = getApiUrl('/api/auth/register');
+      const res = await fetch(targetUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -189,7 +192,7 @@ export default function AuthPage({ onLogin, onBackToHome }: AuthPageProps) {
         }),
       });
 
-      const data = await res.json();
+      const data = await getJsonResponse(res);
       if (!res.ok) {
         throw new Error(data.error || 'Registration failed');
       }
@@ -226,13 +229,14 @@ export default function AuthPage({ onLogin, onBackToHome }: AuthPageProps) {
     setSuccessMsg('');
 
     try {
-      const res = await fetch('/api/auth/forgot-password', {
+      const targetUrl = getApiUrl('/api/auth/forgot-password');
+      const res = await fetch(targetUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: resetEmail }),
       });
 
-      const data = await res.json();
+      const data = await getJsonResponse(res);
       if (!res.ok) {
         throw new Error(data.error || 'Forgot password request failed');
       }
@@ -263,13 +267,14 @@ export default function AuthPage({ onLogin, onBackToHome }: AuthPageProps) {
     setSuccessMsg('');
 
     try {
-      const res = await fetch('/api/auth/reset-password', {
+      const targetUrl = getApiUrl('/api/auth/reset-password');
+      const res = await fetch(targetUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: tokenToUse, newPassword }),
       });
 
-      const data = await res.json();
+      const data = await getJsonResponse(res);
       if (!res.ok) {
         throw new Error(data.error || 'Reset failed');
       }
